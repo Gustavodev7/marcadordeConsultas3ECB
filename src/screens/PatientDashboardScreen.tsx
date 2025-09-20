@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import styled from 'styled-components/native';
 import { ScrollView, ViewStyle, TextStyle } from 'react-native';
 import { Button, ListItem, Text } from 'react-native-elements';
@@ -9,48 +9,13 @@ import { useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../types/navigation';
 import theme from '../styles/theme';
 import Header from '../components/Header';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { appointmentService } from '../services/appointmentService';
+import { StatusBadge } from '../components/StatusBadge/StatusBadge';
+import { Appointment } from '../types/Appointment';
+import { Doctor } from '../types/Doctor';
 
 type PatientDashboardScreenProps = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'PatientDashboard'>;
-};
-
-interface Appointment {
-  id: string;
-  patientId: string;
-  patientName: string;
-  doctorId: string;
-  doctorName: string;
-  date: string;
-  time: string;
-  specialty: string;
-  status: 'pending' | 'confirmed' | 'cancelled';
-}
-
-interface StyledProps {
-  status: string;
-}
-
-const getStatusColor = (status: string) => {
-  switch (status) {
-    case 'confirmed':
-      return theme.colors.success;
-    case 'cancelled':
-      return theme.colors.error;
-    default:
-      return theme.colors.warning;
-  }
-};
-
-const getStatusText = (status: string) => {
-  switch (status) {
-    case 'confirmed':
-      return 'Confirmada';
-    case 'cancelled':
-      return 'Cancelada';
-    default:
-      return 'Pendente';
-  }
 };
 
 const PatientDashboardScreen: React.FC = () => {
@@ -59,28 +24,22 @@ const PatientDashboardScreen: React.FC = () => {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const loadAppointments = async () => {
+  const loadAppointments = useCallback(async () => {
+    if (!user?.id) return;
     try {
-      const storedAppointments = await AsyncStorage.getItem('@MedicalApp:appointments');
-      if (storedAppointments) {
-        const allAppointments: Appointment[] = JSON.parse(storedAppointments);
-        const userAppointments = allAppointments.filter(
-          (appointment) => appointment.patientId === user?.id
-        );
-        setAppointments(userAppointments);
-      }
+      const userAppointments = await appointmentService.getAppointments(user.id);
+      setAppointments(userAppointments);
     } catch (error) {
       console.error('Erro ao carregar consultas:', error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [user?.id]);
 
-  // Carrega as consultas quando a tela estiver em foco
   useFocusEffect(
-    React.useCallback(() => {
+    useCallback(() => {
       loadAppointments();
-    }, [])
+    }, [loadAppointments])
   );
 
   return (
@@ -123,11 +82,7 @@ const PatientDashboardScreen: React.FC = () => {
                 <Text style={styles.specialty as TextStyle}>
                   {appointment.specialty}
                 </Text>
-                <StatusBadge status={appointment.status}>
-                  <StatusText status={appointment.status}>
-                    {getStatusText(appointment.status)}
-                  </StatusText>
-                </StatusBadge>
+                <StatusBadge status={appointment.status} />
               </ListItem.Content>
             </AppointmentCard>
           ))
@@ -218,18 +173,4 @@ const EmptyText = styled.Text`
   margin-top: 20px;
 `;
 
-const StatusBadge = styled.View<StyledProps>`
-  background-color: ${(props: StyledProps) => getStatusColor(props.status) + '20'};
-  padding: 4px 8px;
-  border-radius: 4px;
-  align-self: flex-start;
-  margin-top: 8px;
-`;
-
-const StatusText = styled.Text<StyledProps>`
-  color: ${(props: StyledProps) => getStatusColor(props.status)};
-  font-size: 12px;
-  font-weight: 500;
-`;
-
-export default PatientDashboardScreen; 
+export default PatientDashboardScreen;

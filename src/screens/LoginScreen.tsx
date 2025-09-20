@@ -25,7 +25,7 @@ const LoginScreen: React.FC = () => {
       setLoading(true);
       setError('');
       await signIn({ email, password });
-    } catch (err) {
+    } catch {
       setError('Email ou senha inválidos');
     } finally {
       setLoading(false);
@@ -35,7 +35,6 @@ const LoginScreen: React.FC = () => {
   return (
     <Container>
       <Title>App Marcação de Consultas</Title>
-      
       <Input
         placeholder="Email"
         value={email}
@@ -44,7 +43,6 @@ const LoginScreen: React.FC = () => {
         keyboardType="email-address"
         containerStyle={styles.input}
       />
-
       <Input
         placeholder="Senha"
         value={password}
@@ -52,9 +50,7 @@ const LoginScreen: React.FC = () => {
         secureTextEntry
         containerStyle={styles.input}
       />
-
       {error ? <ErrorText>{error}</ErrorText> : null}
-
       <Button
         title="Entrar"
         onPress={handleLogin}
@@ -62,14 +58,12 @@ const LoginScreen: React.FC = () => {
         containerStyle={styles.button as ViewStyle}
         buttonStyle={styles.buttonStyle}
       />
-
       <Button
         title="Cadastrar Novo Paciente"
         onPress={() => navigation.navigate('Register')}
         containerStyle={styles.registerButton as ViewStyle}
         buttonStyle={styles.registerButtonStyle}
       />
-
       <Text style={styles.hint}>
         Use as credenciais de exemplo:
       </Text>
@@ -135,4 +129,4 @@ const ErrorText = styled.Text`
   margin-bottom: 10px;
 `;
 
-export default LoginScreen; 
+export default LoginScreen;

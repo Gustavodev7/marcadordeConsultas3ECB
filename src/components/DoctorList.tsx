@@ -1,6 +1,5 @@
 import React from 'react';
 import styled from 'styled-components/native';
-import { ViewStyle } from 'react-native';
 import { ListItem, Avatar } from 'react-native-elements';
 import theme from '../styles/theme';
 
@@ -15,7 +14,7 @@ interface DoctorListProps {
   doctors: Doctor[];
   onSelectDoctor: (doctor: Doctor) => void;
   selectedDoctorId?: string;
-  style?: ViewStyle;
+  style?: object;
 }
 
 const DoctorList: React.FC<DoctorListProps> = ({
@@ -23,66 +22,63 @@ const DoctorList: React.FC<DoctorListProps> = ({
   onSelectDoctor,
   selectedDoctorId,
   style,
-}) => {
-  return (
-    <Container style={style}>
-      {doctors.map((doctor) => (
-        <ListItem
-          key={doctor.id}
-          onPress={() => onSelectDoctor(doctor)}
-          containerStyle={[
-            styles.listItem,
-            selectedDoctorId === doctor.id && styles.selectedItem,
-          ]}
-        >
-          <Avatar
-            size="medium"
-            rounded
-            source={{ uri: doctor.image }}
-            containerStyle={styles.avatar}
-          />
-          <ListItem.Content>
-            <ListItem.Title style={styles.name}>{doctor.name}</ListItem.Title>
-            <ListItem.Subtitle style={styles.specialty}>
-              {doctor.specialty}
-            </ListItem.Subtitle>
-          </ListItem.Content>
-          <ListItem.Chevron />
-        </ListItem>
-      ))}
-    </Container>
-  );
-};
-
-const styles = {
-  listItem: {
-    borderRadius: 8,
-    marginVertical: 4,
-    backgroundColor: theme.colors.background,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  selectedItem: {
-    backgroundColor: theme.colors.primary + '20',
-    borderColor: theme.colors.primary,
-  },
-  avatar: {
-    backgroundColor: theme.colors.primary,
-  },
-  name: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: theme.colors.text,
-  },
-  specialty: {
-    fontSize: 14,
-    color: theme.colors.text,
-    opacity: 0.7,
-  },
-};
+}) => (
+  <Container style={style}>
+    {doctors.map((doctor) => (
+      <StyledListItem
+        key={doctor.id}
+        onPress={() => onSelectDoctor(doctor)}
+        selected={selectedDoctorId === doctor.id}
+      >
+        <StyledAvatar
+          size="medium"
+          rounded
+          source={{ uri: doctor.image }}
+        />
+        <ListItem.Content>
+          <DoctorName>{doctor.name}</DoctorName>
+          <DoctorSpecialty>{doctor.specialty}</DoctorSpecialty>
+        </ListItem.Content>
+        <ListItem.Chevron />
+      </StyledListItem>
+    ))}
+  </Container>
+);
 
 const Container = styled.View`
   margin-bottom: 15px;
 `;
 
-export default DoctorList; 
+const StyledListItem = styled(ListItem).attrs<{ selected: boolean }>(props => ({
+  containerStyle: {
+    borderRadius: 8,
+    marginVertical: 4,
+    backgroundColor: props.selected
+      ? theme.colors.primary + '20'
+      : theme.colors.background,
+    borderWidth: 1,
+    borderColor: props.selected
+      ? theme.colors.primary
+      : theme.colors.border,
+  },
+}))<{ selected: boolean }>``;
+
+const StyledAvatar = styled(Avatar).attrs({
+  containerStyle: {
+    backgroundColor: theme.colors.primary,
+  },
+})``;
+
+const DoctorName = styled(ListItem.Title)`
+  font-size: 16px;
+  font-weight: bold;
+  color: ${theme.colors.text};
+`;
+
+const DoctorSpecialty = styled(ListItem.Subtitle)`
+  font-size: 14px;
+  color: ${theme.colors.text};
+  opacity: 0.7;
+`;
+
+export default DoctorList;

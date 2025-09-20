@@ -1,160 +1,140 @@
 import React from 'react';
 import styled from 'styled-components/native';
-import { ViewStyle } from 'react-native';
-import { Card, Text, Avatar } from 'react-native-elements';
+import { TouchableOpacity } from 'react-native';
+import { Icon } from 'react-native-elements';
 import theme from '../styles/theme';
+import { Appointment } from '../types/appointments';
+import { Doctor } from '../types/Doctor';
 
-interface AppointmentCardProps {
-  doctorName: string;
-  date: string;
-  time: string;
-  specialty: string;
-  status: 'pending' | 'confirmed' | 'cancelled';
-  onPress?: () => void;
-  style?: ViewStyle;
+type Props = {
+  appointment: Appointment;
+  doctor?: Doctor;
+  onEdit: (id: string) => void;
+  onDelete: (id: string) => void;
+};
+
+interface StatusProps {
+  status: string;
 }
 
-const AppointmentCard: React.FC<AppointmentCardProps> = ({
-  doctorName,
-  date,
-  time,
-  specialty,
-  status,
-  onPress,
-  style,
-}) => {
-  const getStatusColor = () => {
-    switch (status) {
-      case 'confirmed':
-        return theme.colors.success;
-      case 'cancelled':
-        return theme.colors.error;
-      default:
-        return theme.colors.primary;
-    }
-  };
+const AppointmentCard: React.FC<Props> = ({ appointment, doctor, onEdit, onDelete }) => {
+  const doctorImage = doctor?.image ?? 'https://via.placeholder.com/100';
+  const doctorName = doctor?.name ?? 'Médico não encontrado';
+  const doctorSpecialty = doctor?.specialty ?? 'Especialidade não encontrada';
+  const formattedDate = appointment.date ? new Date(appointment.date).toLocaleDateString() : '';
 
   return (
-    <Card containerStyle={[styles.card, style]}>
-      <CardContent>
-        <DoctorInfo>
-          <Avatar
-            size="medium"
-            rounded
-            source={{ uri: `https://randomuser.me/api/portraits/men/${Math.floor(Math.random() * 10)}.jpg` }}
-            containerStyle={styles.avatar}
+    <Card>
+      <DoctorImage source={{ uri: doctorImage }} />
+      <InfoContainer>
+        <DoctorName>{doctorName}</DoctorName>
+        <DoctorSpecialty>{doctorSpecialty}</DoctorSpecialty>
+        <DateTime>
+          {formattedDate} {appointment.time ? `- ${appointment.time}` : ''}
+        </DateTime>
+        {appointment.description ? <Description>{appointment.description}</Description> : null}
+        <StatusText status={appointment.status} />
+        <ActionButtons>
+          <IconButton
+            iconName="edit"
+            color={theme.colors.primary}
+            onPress={() => onEdit(appointment.id)}
           />
-          <TextContainer>
-            <DoctorName>{doctorName}</DoctorName>
-            <Specialty>{specialty}</Specialty>
-          </TextContainer>
-        </DoctorInfo>
-
-        <AppointmentInfo>
-          <InfoRow>
-            <InfoLabel>Data:</InfoLabel>
-            <InfoValue>{date}</InfoValue>
-          </InfoRow>
-          <InfoRow>
-            <InfoLabel>Horário:</InfoLabel>
-            <InfoValue>{time}</InfoValue>
-          </InfoRow>
-        </AppointmentInfo>
-
-        <StatusContainer>
-          <StatusDot color={getStatusColor()} />
-          <StatusText color={getStatusColor()}>
-            {status === 'confirmed' ? 'Confirmada' : status === 'cancelled' ? 'Cancelada' : 'Pendente'}
-          </StatusText>
-        </StatusContainer>
-      </CardContent>
+          <IconButton
+            iconName="delete"
+            color={theme.colors.error}
+            onPress={() => onDelete(appointment.id)}
+          />
+        </ActionButtons>
+      </InfoContainer>
     </Card>
   );
 };
 
-const styles = {
-  card: {
-    borderRadius: 10,
-    marginHorizontal: 0,
-    marginVertical: 8,
-    padding: 15,
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-  },
-  avatar: {
-    backgroundColor: theme.colors.primary,
-  },
-};
+const StatusText: React.FC<{ status: string }> = ({ status }) => (
+  <Status status={status}>
+    {status === 'pending' ? 'Pendente' : status === 'confirmed' ? 'Confirmado' : status}
+  </Status>
+);
 
-const CardContent = styled.View`
-  padding: 10px;
-`;
+const IconButton: React.FC<{
+  iconName: string;
+  color: string;
+  onPress: () => void;
+}> = ({ iconName, color, onPress }) => (
+  <ActionButton onPress={onPress}>
+    <Icon name={iconName} type="material" size={20} color={color} />
+  </ActionButton>
+);
 
-const DoctorInfo = styled.View`
+export default AppointmentCard;
+
+const Card = styled.View`
+  background-color: ${theme.colors.white};
+  border-radius: 8px;
+  padding: ${theme.spacing.medium}px;
+  margin-bottom: ${theme.spacing.medium}px;
   flex-direction: row;
   align-items: center;
-  margin-bottom: 15px;
+  elevation: 2;
+  shadow-color: #000;
+  shadow-opacity: 0.1;
+  shadow-radius: 4px;
+  shadow-offset: 0px 2px;
 `;
 
-const TextContainer = styled.View`
-  margin-left: 15px;
+const DoctorImage = styled.Image`
+  width: 60px;
+  height: 60px;
+  border-radius: 30px;
+  margin-right: ${theme.spacing.medium}px;
+`;
+
+const InfoContainer = styled.View`
+  flex: 1;
 `;
 
 const DoctorName = styled.Text`
-  font-size: 18px;
+  font-size: ${theme.typography.subtitle.fontSize}px;
+  font-weight: ${theme.typography.subtitle.fontWeight};
+  color: ${theme.colors.text};
+`;
+
+const DoctorSpecialty = styled.Text`
+  font-size: ${theme.typography.body.fontSize}px;
+  color: ${theme.colors.text};
+  opacity: 0.8;
+  margin-bottom: 4px;
+`;
+
+const DateTime = styled.Text`
+  font-size: ${theme.typography.body.fontSize}px;
+  color: ${theme.colors.primary};
+  margin-top: 4px;
+`;
+
+const Description = styled.Text`
+  font-size: ${theme.typography.body.fontSize}px;
+  color: ${theme.colors.text};
+  opacity: 0.8;
+  margin-top: 4px;
+`;
+
+const Status = styled.Text<StatusProps>`
+  font-size: ${theme.typography.body.fontSize}px;
+  color: ${(props) =>
+    props.status === 'pending' ? theme.colors.error : theme.colors.success};
+  margin-top: 4px;
   font-weight: bold;
-  color: ${theme.colors.text};
 `;
 
-const Specialty = styled.Text`
-  font-size: 14px;
-  color: ${theme.colors.text};
-  opacity: 0.7;
-`;
-
-const AppointmentInfo = styled.View`
-  margin-bottom: 15px;
-`;
-
-const InfoRow = styled.View`
+const ActionButtons = styled.View`
   flex-direction: row;
-  justify-content: space-between;
-  marginBottom: 5px;
+  justify-content: flex-end;
+  margin-top: ${theme.spacing.small}px;
 `;
 
-const InfoLabel = styled.Text`
-  font-size: 14px;
-  color: ${theme.colors.text};
-  opacity: 0.7;
+const ActionButton = styled(TouchableOpacity)`
+  padding: ${theme.spacing.small}px;
+  margin-left: ${theme.spacing.small}px;
 `;
-
-const InfoValue = styled.Text`
-  font-size: 14px;
-  color: ${theme.colors.text};
-  font-weight: 500;
-`;
-
-const StatusContainer = styled.View`
-  flex-direction: row;
-  align-items: center;
-  margin-top: 10px;
-`;
-
-const StatusDot = styled.View<{ color: string }>`
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
-  background-color: ${props => props.color};
-  margin-right: 8px;
-`;
-
-const StatusText = styled.Text<{ color: string }>`
-  font-size: 14px;
-  color: ${props => props.color};
-  font-weight: 500;
-`;
-
-export default AppointmentCard; 

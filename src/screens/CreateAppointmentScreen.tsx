@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import styled from 'styled-components/native';
-import { ScrollView, ViewStyle } from 'react-native';
+import { ScrollView } from 'react-native';
 import { Button, Input } from 'react-native-elements';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigation } from '@react-navigation/native';
@@ -35,45 +35,19 @@ interface Doctor {
   image: string;
 }
 
-// Lista de médicos disponíveis
 const availableDoctors: Doctor[] = [
-  {
-    id: '1',
-    name: 'Dr. João Silva',
-    specialty: 'Cardiologia',
-    image: 'https://randomuser.me/api/portraits/men/1.jpg',
-  },
-  {
-    id: '2',
-    name: 'Dra. Maria Santos',
-    specialty: 'Pediatria',
-    image: 'https://randomuser.me/api/portraits/women/1.jpg',
-  },
-  {
-    id: '3',
-    name: 'Dr. Pedro Oliveira',
-    specialty: 'Ortopedia',
-    image: 'https://randomuser.me/api/portraits/men/2.jpg',
-  },
-  {
-    id: '4',
-    name: 'Dra. Ana Costa',
-    specialty: 'Dermatologia',
-    image: 'https://randomuser.me/api/portraits/women/2.jpg',
-  },
-  {
-    id: '5',
-    name: 'Dr. Carlos Mendes',
-    specialty: 'Oftalmologia',
-    image: 'https://randomuser.me/api/portraits/men/3.jpg',
-  },
+  { id: '1', name: 'Dr. João Silva', specialty: 'Cardiologia', image: 'https://randomuser.me/api/portraits/men/1.jpg' },
+  { id: '2', name: 'Dra. Maria Santos', specialty: 'Pediatria', image: 'https://randomuser.me/api/portraits/women/1.jpg' },
+  { id: '3', name: 'Dr. Pedro Oliveira', specialty: 'Ortopedia', image: 'https://randomuser.me/api/portraits/men/2.jpg' },
+  { id: '4', name: 'Dra. Ana Costa', specialty: 'Dermatologia', image: 'https://randomuser.me/api/portraits/women/2.jpg' },
+  { id: '5', name: 'Dr. Carlos Mendes', specialty: 'Oftalmologia', image: 'https://randomuser.me/api/portraits/men/3.jpg' },
 ];
 
 const CreateAppointmentScreen: React.FC = () => {
   const { user } = useAuth();
   const navigation = useNavigation<CreateAppointmentScreenProps['navigation']>();
   const [date, setDate] = useState('');
-  const [selectedTime, setSelectedTime] = useState<string>('');
+  const [selectedTime, setSelectedTime] = useState('');
   const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -88,11 +62,9 @@ const CreateAppointmentScreen: React.FC = () => {
         return;
       }
 
-      // Recupera consultas existentes
       const storedAppointments = await AsyncStorage.getItem('@MedicalApp:appointments');
       const appointments: Appointment[] = storedAppointments ? JSON.parse(storedAppointments) : [];
 
-      // Cria nova consulta
       const newAppointment: Appointment = {
         id: Date.now().toString(),
         patientId: user?.id || '',
@@ -105,15 +77,12 @@ const CreateAppointmentScreen: React.FC = () => {
         status: 'pending',
       };
 
-      // Adiciona nova consulta à lista
       appointments.push(newAppointment);
-
-      // Salva lista atualizada
       await AsyncStorage.setItem('@MedicalApp:appointments', JSON.stringify(appointments));
 
       alert('Consulta agendada com sucesso!');
       navigation.goBack();
-    } catch (err) {
+    } catch {
       setError('Erro ao agendar consulta. Tente novamente.');
     } finally {
       setLoading(false);
@@ -123,70 +92,37 @@ const CreateAppointmentScreen: React.FC = () => {
   return (
     <Container>
       <Header />
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView contentContainerStyle={{ padding: 20 }}>
         <Title>Agendar Consulta</Title>
 
-        <Input
+        <StyledInput
           placeholder="Data (DD/MM/AAAA)"
           value={date}
           onChangeText={setDate}
-          containerStyle={styles.input}
           keyboardType="numeric"
         />
 
         <SectionTitle>Selecione um Horário</SectionTitle>
-        <TimeSlotList
-          onSelectTime={setSelectedTime}
-          selectedTime={selectedTime}
-        />
+        <TimeSlotList onSelectTime={setSelectedTime} selectedTime={selectedTime} />
 
         <SectionTitle>Selecione um Médico</SectionTitle>
-        <DoctorList
-          doctors={availableDoctors}
-          onSelectDoctor={setSelectedDoctor}
-          selectedDoctorId={selectedDoctor?.id}
-        />
+        <DoctorList doctors={availableDoctors} onSelectDoctor={setSelectedDoctor} selectedDoctorId={selectedDoctor?.id} />
 
         {error ? <ErrorText>{error}</ErrorText> : null}
 
-        <Button
+        <PrimaryButton
           title="Agendar"
           onPress={handleCreateAppointment}
           loading={loading}
-          containerStyle={styles.button as ViewStyle}
-          buttonStyle={styles.buttonStyle}
         />
 
-        <Button
+        <SecondaryButton
           title="Cancelar"
           onPress={() => navigation.goBack()}
-          containerStyle={styles.button as ViewStyle}
-          buttonStyle={styles.cancelButton}
         />
       </ScrollView>
     </Container>
   );
-};
-
-const styles = {
-  scrollContent: {
-    padding: 20,
-  },
-  input: {
-    marginBottom: 15,
-  },
-  button: {
-    marginTop: 10,
-    width: '100%',
-  },
-  buttonStyle: {
-    backgroundColor: theme.colors.primary,
-    paddingVertical: 12,
-  },
-  cancelButton: {
-    backgroundColor: theme.colors.secondary,
-    paddingVertical: 12,
-  },
 };
 
 const Container = styled.View`
@@ -206,8 +142,7 @@ const SectionTitle = styled.Text`
   font-size: 18px;
   font-weight: bold;
   color: ${theme.colors.text};
-  margin-bottom: 10px;
-  margin-top: 10px;
+  margin: 10px 0;
 `;
 
 const ErrorText = styled.Text`
@@ -215,5 +150,19 @@ const ErrorText = styled.Text`
   text-align: center;
   margin-bottom: 10px;
 `;
+
+const StyledInput = styled(Input).attrs({
+  containerStyle: { marginBottom: 15 },
+})``;
+
+const PrimaryButton = styled(Button).attrs({
+  buttonStyle: { backgroundColor: theme.colors.primary, paddingVertical: 12 },
+  containerStyle: { marginTop: 10, width: '100%' },
+})``;
+
+const SecondaryButton = styled(Button).attrs({
+  buttonStyle: { backgroundColor: theme.colors.secondary, paddingVertical: 12 },
+  containerStyle: { marginTop: 10, width: '100%' },
+})``;
 
 export default CreateAppointmentScreen;
